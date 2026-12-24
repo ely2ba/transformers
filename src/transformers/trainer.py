@@ -1287,6 +1287,7 @@ class Trainer:
         Trainer's init through `optimizers`, or subclass and override this method (or `create_optimizer` and/or
         `create_scheduler`) in a subclass.
         """
+        self.state.max_steps = num_training_steps
         self.create_optimizer()
         self.create_scheduler(num_training_steps=num_training_steps)
 
@@ -1335,6 +1336,10 @@ class Trainer:
                 optimizer_cls, optimizer_kwargs = self.optimizer_cls_and_kwargs
             else:
                 optimizer_cls, optimizer_kwargs = self.get_optimizer_cls_and_kwargs(self.args, opt_model)
+                if "warmup_steps" in optimizer_kwargs:
+                    num_training_steps = self.state.max_steps or self.args.max_steps
+                    if num_training_steps > 0:
+                        optimizer_kwargs["warmup_steps"] = self.args.get_warmup_steps(num_training_steps)
 
             # Check if this is a factory (for complex optimizers like Muon, Dion)
             # Factories are instantiated first, then called with (opt_model, **kwargs)

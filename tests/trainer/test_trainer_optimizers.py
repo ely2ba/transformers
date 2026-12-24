@@ -254,6 +254,24 @@ class TrainerOptimizerIntegrationTest(TestCasePlus, TrainerIntegrationCommon):
     # Schedule-free tests
     # ---------------------------------------------------------------------------
 
+    @parameterized.expand([("schedule_free_adamw",), ("schedule_free_sgd",)])
+    @require_schedulefree
+    def test_schedulefree_fractional_warmup(self, optim):
+        trainer = get_regression_trainer(
+            output_dir=self.get_auto_remove_tmp_dir(),
+            optim=optim,
+            lr_scheduler_type="constant",
+            warmup_steps=0.25,
+            per_device_train_batch_size=4,
+            num_train_epochs=1,
+            train_len=48,
+            use_cpu=True,
+            save_strategy="no",
+        )
+        trainer.train()
+        for group in trainer.optimizer.param_groups:
+            self.assertEqual(group["warmup_steps"], 3)
+
     @parameterized.expand([("schedule_free_adamw",), ("schedule_free_radam",)])
     @require_schedulefree
     @require_torch_accelerator
